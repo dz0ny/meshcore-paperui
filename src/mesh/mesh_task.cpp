@@ -136,6 +136,7 @@ void start(int core) {
     } else {
         the_mesh_ptr->startInterface(null_serial);
     }
+    Serial.printf("BLE: pin %06lu\n", (unsigned long)the_mesh_ptr->getBLEPin());
 
     // Apply radio params from prefs
     NodePrefs* prefs = the_mesh_ptr->getNodePrefs();
