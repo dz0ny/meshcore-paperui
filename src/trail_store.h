@@ -106,6 +106,7 @@ public:
   // First point of the ring and the first point after a stop/start cycle
   // get flagged TRAIL_FLAG_SEG_START so the map renderer breaks the line.
   bool addPoint(int32_t lat_1e6, int32_t lon_1e6, uint32_t ts, uint16_t min_delta_m) {
+    if (!ensureBuf()) return false;
     // The gate widens as we coalesce, so freshly-added points stay roughly as
     // dense as the already-thinned history instead of refilling immediately.
     uint32_t gate = (uint32_t)min_delta_m << _coalesce_shift;
@@ -211,6 +212,7 @@ public:
     file.read((uint8_t*)&cnt, sizeof(cnt));
     file.read((uint8_t*)&accum, sizeof(accum));
     if (ver != SAVE_VERSION || cnt > CAPACITY) return false;
+    if (!ensureBuf()) return false;
     if (_active) {
       _active = false;
       _session_start_ms = 0;
@@ -419,7 +421,21 @@ private:
     if (_coalesce_shift < 8) _coalesce_shift++;  // cap: keeps min_delta<<shift inside uint32
   }
 
-  TrailPoint _buf[CAPACITY];
+  // The 16 KB ring lives off-struct so a global TrailStore costs no internal
+  // DRAM — that RAM is needed by the BLE stack. Allocated on first write,
+  // from PSRAM where available.
+  TrailPoint* _buf = nullptr;
+
+  bool ensureBuf() {
+    if (_buf) return true;
+#ifdef ESP_PLATFORM
+    _buf = (TrailPoint*)heap_caps_malloc(sizeof(TrailPoint) * CAPACITY, MALLOC_CAP_SPIRAM);
+#endif
+    if (!_buf) _buf = (TrailPoint*)malloc(sizeof(TrailPoint) * CAPACITY);
+    if (!_buf) return false;
+    memset(_buf, 0, sizeof(TrailPoint) * CAPACITY);
+    return true;
+  }
   int      _head             = 0;
   int      _count            = 0;
   bool     _active           = false;

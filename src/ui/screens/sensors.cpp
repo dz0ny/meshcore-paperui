@@ -37,7 +37,18 @@ struct SensorCard {
     char telemetry[192];
 };
 
-static SensorCard cards[MAX_CONTACTS] = {};
+// 23 KB of card state — allocated from PSRAM on first use rather than static
+// DRAM, which the BLE stack needs. Every entry point calls ensure_cards().
+static SensorCard* cards = nullptr;
+
+static bool ensure_cards() {
+    if (cards) return true;
+    cards = (SensorCard*)heap_caps_malloc(sizeof(SensorCard) * MAX_CONTACTS, MALLOC_CAP_SPIRAM);
+    if (!cards) cards = (SensorCard*)malloc(sizeof(SensorCard) * MAX_CONTACTS);
+    if (!cards) return false;
+    memset(cards, 0, sizeof(SensorCard) * MAX_CONTACTS);
+    return true;
+}
 static int card_count = 0;
 static uint32_t last_contacts_revision = 0;
 static uint32_t last_telemetry_revision = 0;
@@ -1092,6 +1103,7 @@ static void ensure_row(int idx) {
 }
 
 static bool sync_cards_from_model() {
+    if (!ensure_cards()) return false;
     bool changed = false;
     bool keep[MAX_CONTACTS] = {};
 
