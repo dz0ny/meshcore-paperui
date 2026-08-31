@@ -474,8 +474,18 @@ void start(int core) {
     lv_task_handler();
     Serial.println("UI: starting task...");
 
-    // Pin UI to core 1
-    xTaskCreatePinnedToCore(ui_task_fn, "ui", 1024 * 16, NULL, 5, NULL, 1);
+    // Pin UI to core 1. The stack is static: when BLE is enabled at boot,
+    // Bluedroid's DRAM allocations race this task's creation, and a dynamic
+    // 16KB stack alloc can fail — silently, leaving a rendered-but-dead UI.
+    static StaticTask_t ui_task_tcb;
+    static StackType_t ui_task_stack[1024 * 16];
+    TaskHandle_t created = xTaskCreateStaticPinnedToCore(
+        ui_task_fn, "ui", sizeof(ui_task_stack), NULL, 5, ui_task_stack, &ui_task_tcb, 1);
+    if (!created) {
+        Serial.println("UI: FATAL - ui task create failed");
+    }
+    Serial.printf("UI: task created=%d, free DRAM: %u\n", created != NULL,
+                  heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
 }
 
 } // namespace ui::task
