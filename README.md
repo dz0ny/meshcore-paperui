@@ -85,7 +85,7 @@ The interface is designed around the strengths of e-paper:
 
 The easiest way to install the latest build is through the web flasher:
 
-[Open Web Flasher](https://dz0ny.github.io/meshcore-t5-epaper-s3-pro/)
+[Open Web Flasher](https://dz0ny.github.io/meshcore-paperui/)
 
 Use Chrome or Edge and connect the device with a USB data cable.
 
@@ -124,4 +124,4 @@ It is a focused mesh communicator with a paper-like display, tuned for clarity, 
 
 ## Repository
 
-- GitHub: [dz0ny/meshcore-t5-epaepr-pro](https://github.com/dz0ny/meshcore-t5-epaepr-pro)
+- GitHub: [dz0ny/meshcore-t5-epaepr-pro](https://github.com/dz0ny/meshcore-paperui)
